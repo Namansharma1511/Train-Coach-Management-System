@@ -1,0 +1,47 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct Coach {
+    int coachNo;
+    char coachType[30];
+    int capacity;
+    int booked;
+    struct Coach *prev;
+    struct Coach *next;
+} Coach;
+
+typedef struct CircleNode {
+    int coachNo;
+    struct CircleNode *next;
+} CircleNode;
+
+Coach *head = NULL, *tail = NULL;
+CircleNode *circleHead = NULL;
+
+Coach *findCoach(int number) {
+    Coach *current = head;
+    while (current != NULL) {
+        if (current->coachNo == number) return current;
+        current = current->next;
+    }
+    return NULL;
+}
+
+void addToCircularList(int number) {
+    CircleNode *node = (CircleNode *)malloc(sizeof(CircleNode));
+    if (node == NULL) {
+        printf("Memory allocation failed.\n");
+        return;
+    }
+    node->coachNo = number;
+    if (circleHead == NULL) {
+        circleHead = node;
+        node->next = circleHead;
+        return;
+    }
+    CircleNode *last = circleHead;
+    while (last->next != circleHead) last = last->next;
+    last->next = node;
+    node->next = circleHead;
+}
