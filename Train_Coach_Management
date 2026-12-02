@@ -1,7 +1,9 @@
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+// Doubly Linked List for Coaches
 typedef struct Coach {
     int coachNo;
     char coachType[30];
@@ -11,6 +13,7 @@ typedef struct Coach {
     struct Coach *next;
 } Coach;
 
+// Circular Linked List for Booking Records
 typedef struct CircleNode {
     int coachNo;
     struct CircleNode *next;
@@ -19,29 +22,368 @@ typedef struct CircleNode {
 Coach *head = NULL, *tail = NULL;
 CircleNode *circleHead = NULL;
 
-Coach *findCoach(int number) {
-    Coach *current = head;
-    while (current != NULL) {
-        if (current->coachNo == number) return current;
-        current = current->next;
+// Add New Coach
+void addCoach() {
+    Coach *newCoach = (Coach *)malloc(sizeof(Coach));
+
+    if (newCoach == NULL) {
+        printf("Memory allocation failed!\n");
+        return;
     }
+
+    printf("Enter Coach Number: ");
+    scanf("%d", &newCoach->coachNo);
+
+    if (head != NULL) {
+        Coach *temp = head;
+        while (temp != NULL) {
+            if (temp->coachNo == newCoach->coachNo) {
+                printf("Coach already exists!\n");
+                free(newCoach);
+                return;
+            }
+            temp = temp->next;
+        }
+    }
+
+    printf("Enter Coach Type: ");
+    scanf(" %29[^\n]", newCoach->coachType);
+
+    printf("Enter Coach Capacity: ");
+    scanf("%d", &newCoach->capacity);
+
+    if (newCoach->capacity <= 0) {
+        printf("Invalid capacity!\n");
+        free(newCoach);
+        return;
+    }
+
+    newCoach->booked = 0;
+    newCoach->prev = NULL;
+    newCoach->next = NULL;
+
+    if (head == NULL) {
+        head = tail = newCoach;
+    } else {
+        tail->next = newCoach;
+        newCoach->prev = tail;
+        tail = newCoach;
+    }
+
+    printf("Coach added successfully!\n");
+}
+
+// Display All Coaches
+void displayCoaches() {
+    Coach *temp = head;
+
+    if (temp == NULL) {
+        printf("No coaches available!\n");
+        return;
+    }
+
+    printf("\n--- TRAIN COACH DETAILS ---\n");
+
+    while (temp != NULL) {
+        printf("\nCoach Number: %d", temp->coachNo);
+        printf("\nCoach Type: %s", temp->coachType);
+        printf("\nCapacity: %d", temp->capacity);
+        printf("\nBooked Seats: %d", temp->booked);
+        printf("\nAvailable Seats: %d\n",
+               temp->capacity - temp->booked);
+
+        temp = temp->next;
+    }
+}
+
+// Search Coach
+Coach* searchCoach(int number) {
+    Coach *temp = head;
+
+    while (temp != NULL) {
+        if (temp->coachNo == number)
+            return temp;
+
+        temp = temp->next;
+    }
+
     return NULL;
 }
 
-void addToCircularList(int number) {
-    CircleNode *node = (CircleNode *)malloc(sizeof(CircleNode));
-    if (node == NULL) {
-        printf("Memory allocation failed.\n");
+// Add Booking Record to Circular List
+void addBookingRecord(int coachNo) {
+    CircleNode *newNode =
+        (CircleNode *)malloc(sizeof(CircleNode));
+
+    if (newNode == NULL) {
+        printf("Memory allocation failed!\n");
         return;
     }
-    node->coachNo = number;
+
+    newNode->coachNo = coachNo;
+
     if (circleHead == NULL) {
-        circleHead = node;
-        node->next = circleHead;
+        circleHead = newNode;
+        newNode->next = circleHead;
+    } else {
+        CircleNode *temp = circleHead;
+
+        while (temp->next != circleHead)
+            temp = temp->next;
+
+        temp->next = newNode;
+        newNode->next = circleHead;
+    }
+}
+
+// Book Seat
+void bookSeat() {
+    int number;
+
+    printf("Enter Coach Number: ");
+    scanf("%d", &number);
+
+    Coach *temp = searchCoach(number);
+
+    if (temp == NULL) {
+        printf("Coach not found!\n");
         return;
     }
-    CircleNode *last = circleHead;
-    while (last->next != circleHead) last = last->next;
-    last->next = node;
-    node->next = circleHead;
+
+    if (temp->booked >= temp->capacity) {
+        printf("No seats available!\n");
+        return;
+    }
+
+    CircleNode *record =
+        (CircleNode *)malloc(sizeof(CircleNode));
+
+    if (record == NULL) {
+        printf("Memory allocation failed!\n");
+        return;
+    }
+
+    free(record);
+
+    temp->booked++;
+    addBookingRecord(number);
+
+    printf("Seat booked successfully!\n");
+}
+
+// Cancel Booking
+void cancelBooking() {
+    int number;
+
+    printf("Enter Coach Number: ");
+    scanf("%d", &number);
+
+    Coach *temp = searchCoach(number);
+
+    if (temp == NULL || temp->booked == 0) {
+        printf("No booking found!\n");
+        return;
+    }
+
+    if (circleHead == NULL) {
+        printf("No booking record found!\n");
+        return;
+    }
+
+    CircleNode *current = circleHead;
+    CircleNode *previous = NULL;
+    int found = 0;
+
+    do {
+        if (current->coachNo == number) {
+            found = 1;
+            break;
+        }
+
+        previous = current;
+        current = current->next;
+
+    } while (current != circleHead);
+
+    if (!found) {
+        printf("Booking record not found!\n");
+        return;
+    }
+
+    if (current->next == current) {
+        circleHead = NULL;
+    } else {
+        if (current == circleHead) {
+            CircleNode *last = circleHead;
+
+            while (last->next != circleHead)
+                last = last->next;
+
+            circleHead = circleHead->next;
+            last->next = circleHead;
+        } else {
+            previous->next = current->next;
+        }
+    }
+
+    free(current);
+    temp->booked--;
+
+    printf("Booking cancelled successfully!\n");
+}
+
+// Delete Coach
+void deleteCoach() {
+    int number;
+
+    printf("Enter Coach Number to Delete: ");
+    scanf("%d", &number);
+
+    Coach *temp = searchCoach(number);
+
+    if (temp == NULL) {
+        printf("Coach not found!\n");
+        return;
+    }
+
+    if (temp->booked > 0) {
+        printf("Cancel all bookings before deleting!\n");
+        return;
+    }
+
+    if (temp == head)
+        head = temp->next;
+
+    if (temp == tail)
+        tail = temp->prev;
+
+    if (temp->prev != NULL)
+        temp->prev->next = temp->next;
+
+    if (temp->next != NULL)
+        temp->next->prev = temp->prev;
+
+    free(temp);
+
+    printf("Coach deleted successfully!\n");
+}
+
+// Display Circular Booking Records
+void displayBookings() {
+    if (circleHead == NULL) {
+        printf("No booking records!\n");
+        return;
+    }
+
+    CircleNode *temp = circleHead;
+
+    printf("\n--- BOOKING RECORDS ---\n");
+
+    do {
+        printf("Coach Number: %d\n", temp->coachNo);
+        temp = temp->next;
+    } while (temp != circleHead);
+}
+
+// Free All Memory
+void freeMemory() {
+    Coach *temp;
+
+    while (head != NULL) {
+        temp = head;
+        head = head->next;
+        free(temp);
+    }
+
+    if (circleHead != NULL) {
+        CircleNode *tempNode = circleHead->next;
+
+        while (tempNode != circleHead) {
+            CircleNode *nextNode = tempNode->next;
+            free(tempNode);
+            tempNode = nextNode;
+        }
+
+        free(circleHead);
+        circleHead = NULL;
+    }
+
+    tail = NULL;
+}
+
+// Main Function
+int main() {
+    int choice;
+
+    do {
+        printf("\n\n================================");
+        printf("\n TRAIN COACH MANAGEMENT SYSTEM");
+        printf("\n================================");
+        printf("\n1. Add Coach");
+        printf("\n2. Display Coaches");
+        printf("\n3. Search Coach");
+        printf("\n4. Book Seat");
+        printf("\n5. Cancel Booking");
+        printf("\n6. Delete Coach");
+        printf("\n7. Display Booking Records");
+        printf("\n8. Exit");
+        printf("\nEnter Your Choice: ");
+
+        scanf("%d", &choice);
+
+        switch (choice) {
+            case 1:
+                addCoach();
+                break;
+
+            case 2:
+                displayCoaches();
+                break;
+
+            case 3: {
+                int number;
+                printf("Enter Coach Number: ");
+                scanf("%d", &number);
+
+                Coach *temp = searchCoach(number);
+
+                if (temp != NULL) {
+                    printf("Coach Found!\n");
+                    printf("Coach Type: %s\n", temp->coachType);
+                    printf("Capacity: %d\n", temp->capacity);
+                    printf("Booked: %d\n", temp->booked);
+                } else {
+                    printf("Coach Not Found!\n");
+                }
+                break;
+            }
+
+            case 4:
+                bookSeat();
+                break;
+
+            case 5:
+                cancelBooking();
+                break;
+
+            case 6:
+                deleteCoach();
+                break;
+
+            case 7:
+                displayBookings();
+                break;
+
+            case 8:
+                freeMemory();
+                printf("Thank You!\n");
+                break;
+
+            default:
+                printf("Invalid Choice!\n");
+        }
+
+    } while (choice != 8);
+
+    return 0;
 }
